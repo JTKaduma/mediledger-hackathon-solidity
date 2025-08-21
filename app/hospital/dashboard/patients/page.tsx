@@ -51,8 +51,6 @@ export default function HospitalDashboardPatients() {
   const [recordTitle, setRecordTitle] = useState("");
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-
-  // NEW: state for viewing records
   const [showRecordsModal, setShowRecordsModal] = useState(false);
   const [records, setRecords] = useState<PatientRecord[]>([]);
   const [recordsPatientId, setRecordsPatientId] = useState<string | null>(null);
@@ -190,7 +188,6 @@ export default function HospitalDashboardPatients() {
 
   return (
     <div className="relative">
-      {/* Toasts */}
       <div className="fixed top-4 right-4 space-y-2 z-50">
         {toasts.map((toast) => (
           <div
@@ -203,10 +200,7 @@ export default function HospitalDashboardPatients() {
           </div>
         ))}
       </div>
-
       <h1 className="font-medium text-5xl leading-none tracking-normal">Patients</h1>
-
-      {/* Add new patients */}
       <div className="mt-8">
         <button
           className="text-xl flex justify-start bg-blue-400 text-white font-medium px-4 py-3 rounded-lg cursor-pointer transition-colors ease-in-out hover:bg-blue-500"
@@ -215,8 +209,6 @@ export default function HospitalDashboardPatients() {
           Add New Patients
         </button>
       </div>
-
-      {/* Recent activities */}
       <div className="flex flex-col mt-8">
         <h3 className="text-3xl font-semibold mb-4">Recent Activities</h3>
         <div className="space-y-3">
@@ -262,8 +254,6 @@ export default function HospitalDashboardPatients() {
           ))}
         </div>
       </div>
-
-      {/* === Request patient modal === */}
       {showModal && (
         <div className="fixed inset-0 z-40 grid place-items-center backdrop-blur-sm bg-slate-900/20">
           <div className="w-full max-w-md rounded-2xl border border-slate-200/60 bg-white shadow-xl">
@@ -277,7 +267,6 @@ export default function HospitalDashboardPatients() {
                 ✕
               </button>
             </div>
-
             <div className="p-5 space-y-4">
               <label className="block text-sm font-medium text-slate-700">Patient UUID</label>
               <input
@@ -288,7 +277,6 @@ export default function HospitalDashboardPatients() {
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-300"
               />
             </div>
-
             <div className="flex justify-end gap-2 px-5 pb-5">
               <button
                 onClick={() => setShowModal(false)}
@@ -306,8 +294,6 @@ export default function HospitalDashboardPatients() {
           </div>
         </div>
       )}
-
-      {/* === Upload record modal === */}
       {showUploadModal && activeRequest && (
         <div className="fixed inset-0 z-50 grid place-items-center">
           <div
@@ -455,8 +441,6 @@ export default function HospitalDashboardPatients() {
           </div>
         </div>
       )}
-
-      {/* === Records modal === */}
       {showRecordsModal && (
         <div className="fixed inset-0 z-50 grid place-items-center">
           <div
