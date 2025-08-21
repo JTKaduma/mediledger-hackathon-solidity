@@ -86,8 +86,8 @@ export default function Home() {
         <ConnectButton />
 
         {showRoleModal && (
-          <div className="fixed inset-0 backdrop-slur-sm bg-opacity-50 flex justify-center items-center">
-            <div className="bg-gray-800 p-6 rounded-lg flex flex-col gap-y-4">
+          <div className="fixed inset-0 backdrop-blur-sm bg-opacity-50 flex justify-center items-center">
+            <div className="bg-blue-400 p-6 rounded-lg flex flex-col gap-y-4">
               <h2 className="text-white text-xl font-bold">Select Your Role</h2>
               <button
                 onClick={() => handleRoleSelect("patient")}

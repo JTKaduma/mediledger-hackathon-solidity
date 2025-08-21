@@ -52,6 +52,11 @@ export default function HospitalDashboardPatients() {
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
 
+  // NEW: state for viewing records
+  const [showRecordsModal, setShowRecordsModal] = useState(false);
+  const [records, setRecords] = useState<PatientRecord[]>([]);
+  const [recordsPatientId, setRecordsPatientId] = useState<string | null>(null);
+
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
 
   useEffect(() => {
@@ -122,6 +127,7 @@ export default function HospitalDashboardPatients() {
   };
 
   const formatDate = (timestamp: number) => new Date(timestamp).toLocaleString();
+
   const openUploadForRequest = (req: Request) => {
     setActiveRequest(req);
     setRecordTitle("");
@@ -129,6 +135,7 @@ export default function HospitalDashboardPatients() {
     setFileName(null);
     setShowUploadModal(true);
   };
+
   const saveRecord = (patientUuid: string, record: PatientRecord) => {
     const key = `patient_records_${patientUuid}`;
     const list: PatientRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
@@ -163,7 +170,7 @@ export default function HospitalDashboardPatients() {
       hospitalUuid,
       title: recordTitle.trim(),
       fileName,
-      url: fileUrl, //Clodinary secure url
+      url: fileUrl, // Clodinary secure url
       timestamp: Date.now(),
     };
 
@@ -173,8 +180,17 @@ export default function HospitalDashboardPatients() {
     setActiveRequest(null);
   };
 
+  const openRecordsModal = (patientUuid: string) => {
+    const key = `patient_records_${patientUuid}`;
+    const list: PatientRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
+    setRecords(list);
+    setRecordsPatientId(patientUuid);
+    setShowRecordsModal(true);
+  };
+
   return (
     <div className="relative">
+      {/* Toasts */}
       <div className="fixed top-4 right-4 space-y-2 z-50">
         {toasts.map((toast) => (
           <div
@@ -187,7 +203,10 @@ export default function HospitalDashboardPatients() {
           </div>
         ))}
       </div>
+
       <h1 className="font-medium text-5xl leading-none tracking-normal">Patients</h1>
+
+      {/* Add new patients */}
       <div className="mt-8">
         <button
           className="text-xl flex justify-start bg-blue-400 text-white font-medium px-4 py-3 rounded-lg cursor-pointer transition-colors ease-in-out hover:bg-blue-500"
@@ -196,15 +215,16 @@ export default function HospitalDashboardPatients() {
           Add New Patients
         </button>
       </div>
+
+      {/* Recent activities */}
       <div className="flex flex-col mt-8">
         <h3 className="text-3xl font-semibold mb-4">Recent Activities</h3>
         <div className="space-y-3">
           {requests.length === 0 && <p className="text-gray-500">No requests yet.</p>}
           {requests.map((req) => (
-            <button
+            <div
               key={req.timestamp}
-              onClick={() => openUploadForRequest(req)}
-              className="w-full text-left p-4 rounded-xl shadow bg-white border border-gray-200 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer"
+              className="w-full p-4 rounded-xl shadow bg-white border border-gray-200 hover:shadow-md transition-all"
             >
               <div className="flex justify-between items-center">
                 <div>
@@ -223,10 +243,27 @@ export default function HospitalDashboardPatients() {
                   {req.status}
                 </span>
               </div>
-            </button>
+
+              <div className="mt-3 flex gap-3">
+                <button
+                  onClick={() => openUploadForRequest(req)}
+                  className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
+                >
+                  Upload Record
+                </button>
+                <button
+                  onClick={() => openRecordsModal(req.patientUuid)}
+                  className="px-3 py-1 bg-gray-600 text-white rounded hover:bg-gray-700"
+                >
+                  View Records
+                </button>
+              </div>
+            </div>
           ))}
         </div>
       </div>
+
+      {/* === Request patient modal === */}
       {showModal && (
         <div className="fixed inset-0 z-40 grid place-items-center backdrop-blur-sm bg-slate-900/20">
           <div className="w-full max-w-md rounded-2xl border border-slate-200/60 bg-white shadow-xl">
@@ -269,6 +306,8 @@ export default function HospitalDashboardPatients() {
           </div>
         </div>
       )}
+
+      {/* === Upload record modal === */}
       {showUploadModal && activeRequest && (
         <div className="fixed inset-0 z-50 grid place-items-center">
           <div
@@ -328,11 +367,19 @@ export default function HospitalDashboardPatients() {
                       multiple: false,
                       maxFiles: 1,
                       resourceType: "auto",
-                      clientAllowedFormats: ["pdf", "jpg", "jpeg", "png", "webp", "heic", "doc", "docx"],
-                      maxFileSize: 25_000_000, // 25MB
+                      clientAllowedFormats: [
+                        "pdf",
+                        "jpg",
+                        "jpeg",
+                        "png",
+                        "webp",
+                        "heic",
+                        "doc",
+                        "docx",
+                      ],
+                      maxFileSize: 25_000_000,
                     }}
                     onSuccess={(result: unknown) => {
-                      // Since we only need secure_url & original_filename from the large object
                       const info = (result as any)?.info as
                         | { secure_url?: string; original_filename?: string }
                         | undefined;
@@ -342,12 +389,18 @@ export default function HospitalDashboardPatients() {
                         setFileName(info.original_filename || "unnamed");
                         addToast("success", "✅ File uploaded to Cloudinary!");
                       } else {
-                        addToast("error", "Upload finished but URL missing. Check upload preset & formats.");
+                        addToast(
+                          "error",
+                          "Upload finished but URL missing. Check upload preset & formats."
+                        );
                       }
                     }}
                     onError={(err: unknown) => {
                       const message =
-                        (typeof err === "object" && err && "message" in (err as any) && (err as any).message) ||
+                        (typeof err === "object" &&
+                          err &&
+                          "message" in (err as any) &&
+                          (err as any).message) ||
                         "Upload failed. Check your unsigned preset, allowed formats, and file size.";
                       addToast("error", `❌ ${message}`);
                     }}
@@ -399,6 +452,57 @@ export default function HospitalDashboardPatients() {
                 Save Record
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* === Records modal === */}
+      {showRecordsModal && (
+        <div className="fixed inset-0 z-50 grid place-items-center">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setShowRecordsModal(false)}
+          />
+          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-xl p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-semibold">
+                Records for Patient {recordsPatientId}
+              </h3>
+              <button
+                onClick={() => setShowRecordsModal(false)}
+                className="rounded-full p-1.5 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            {records.length === 0 ? (
+              <p className="text-gray-500">No records uploaded yet.</p>
+            ) : (
+              <ul className="space-y-3 max-h-96 overflow-y-auto">
+                {records.map((rec) => (
+                  <li
+                    key={rec.id}
+                    className="p-4 border border-gray-200 rounded-lg bg-slate-50"
+                  >
+                    <p className="font-medium">{rec.title}</p>
+                    <p className="text-sm text-gray-600">{rec.fileName}</p>
+                    <p className="text-xs text-gray-500">
+                      Uploaded: {formatDate(rec.timestamp)}
+                    </p>
+                    {rec.url && (
+                      <a
+                        href={rec.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-2 text-blue-600 hover:underline text-sm"
+                      >
+                        View File
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
